@@ -1295,7 +1295,7 @@ input{width:100%;padding:9px;margin:4px 0;border:1px solid #ccc;border-radius:8p
 <section id="pc" style="display:none">
 <video id="v" playsinline muted></video><canvas id="c" hidden></canvas>
 <div class="row" style="margin-top:8px"><button onclick="startCam()">📷 شروع اسکن</button><button class="g" onclick="stopCam()">⏹ توقف</button><button class="g" id="tb" onclick="torch()">💡 چراغ</button></div>
-<div id="res"></div></section>
+<small id="dbg"></small><div id="res"></div></section>
 
 <section><div class="stats"><div>کل<b id="s1">0</b></div><div>وارد شده<b id="s2">0</b></div><div>باقی‌مانده<b id="s3">0</b></div></div>
 <input id="q" placeholder="جستجو…" oninput="render()"><div id="list"></div></section>
@@ -1350,14 +1350,14 @@ async function startCam(){try{stopCam();det=null;try{if('BarcodeDetector'in wind
  if(!det&&typeof jsQR!=='function')return alert('اسکنر در این گوشی موجود نیست: فایل jsQR.js را کنار index.html بگذارید');
  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});v.srcObject=stream;await v.play();
  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
- on=true;loop()}catch(e){alert('دسترسی دوربین ممکن نیست (باید از HTTPS باز شود)')}}
+ on=true;$('#dbg').textContent='اسکنر داخلی: '+(det?'بله':'خیر')+' | jsQR: '+(typeof jsQR==='function'?'بله':'خیر')+' | تصویر: '+v.videoWidth+'x'+v.videoHeight;loop()}catch(e){alert('دسترسی دوربین ممکن نیست (باید از HTTPS باز شود)')}}
 let tOn=false;function stopCam(){on=false;tOn=false;const b=$('#tb');if(b)b.textContent='💡 چراغ';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
 async function torch(){try{const t=stream&&stream.getVideoTracks()[0];if(!t)return alert('اول اسکن را شروع کنید');if(!(t.getCapabilities&&t.getCapabilities().torch))return alert('این گوشی/مرورگر کنترل چراغ را پشتیبانی نمی‌کند');
  tOn=!tOn;await t.applyConstraints({advanced:[{torch:tOn}]});$('#tb').textContent=tOn?'💡 خاموش':'💡 چراغ'}catch(e){tOn=false;alert('روشن‌کردن چراغ ممکن نشد')}}
 async function loop(){if(!on)return;try{let t=null;
- if(det){const r=await det.detect(v);if(r[0])t=r[0].rawValue}
- else if(v.videoWidth){const c=$('#c'),x=c.getContext('2d');const k=Math.min(1,640/v.videoWidth);c.width=v.videoWidth*k;c.height=v.videoHeight*k;x.drawImage(v,0,0,c.width,c.height);
-  const q=typeof jsQR==='function'&&jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(q)t=q.data}
+ if(det){try{const r=await det.detect(v);if(r[0])t=r[0].rawValue}catch(e){det=null}}
+ if(!t&&typeof jsQR==='function'&&v.videoWidth){const c=$('#c'),x=c.getContext('2d',{willReadFrequently:true});const k=Math.min(1,640/v.videoWidth);c.width=v.videoWidth*k;c.height=v.videoHeight*k;x.drawImage(v,0,0,c.width,c.height);
+  const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(q)t=q.data}
  if(t){const n=Date.now();if(t===last&&n-lt<1500)lt=n;else{last=t;lt=n;await check(t)}}}catch(e){}
  requestAnimationFrame(loop)}
 function show(c,m){const r=$('#res');r.className=c;r.style.display='block';r.textContent=m;navigator.vibrate&&navigator.vibrate(c=='ok'?100:[200,100,200])}
