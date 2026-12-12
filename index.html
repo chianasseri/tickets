@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>سامانه بلیت</title>
+<title>صدور بلیت</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1e3a8a">
 <script>/* QR generator: Kazuhiko Arase, MIT license */
@@ -1257,7 +1257,7 @@ make:function(){for(var t=Math.max(1,type);t<=40;t++){try{var c=new QRCode(t,EC[
 getModuleCount:function(){return q.getModuleCount()},
 createDataURL:function(cell,margin){var n=q.getModuleCount(),s=(n+margin*2)*cell,cv=document.createElement("canvas");cv.width=cv.height=s;var x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,s,s);x.fillStyle="#000";
 for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+margin)*cell,(r+margin)*cell,cell,cell);return cv.toDataURL("image/png")}};return o}})();</script>
-<script src="jsQR.js"></script>
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Vazirmatn,sans-serif;background:#f3f4f6;color:#111}
 header{background:#1e3a8a;color:#fff;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -1276,8 +1276,7 @@ input{width:100%;padding:9px;margin:4px 0;border:1px solid #ccc;border-radius:8p
 @page{size:A4;margin:10mm}
 @media print{body{background:#fff}header,main{display:none}#sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 </style></head><body>
-<header><b>🎟 سامانه بلیت</b>
-<button id="bi" class="on" onclick="mode('i')">صدور</button><button id="bc" onclick="mode('c')">کنترل</button></header>
+<header><b>🎟 صدور بلیت</b></header>
 <main>
 <section><div class="row">
 <label class="btn g">📂 بارگذاری دیتابیس<input type="file" accept=".json" hidden onchange="loadDb(this.files[0]);this.value=''"></label>
@@ -1292,10 +1291,7 @@ input{width:100%;padding:9px;margin:4px 0;border:1px solid #ccc;border-radius:8p
 <small>در پنجره چاپ، مقصد را «Save as PDF» بگذارید.</small>
 </section>
 
-<section id="pc" style="display:none">
-<video id="v" playsinline muted></video><canvas id="c" hidden></canvas>
-<div class="row" style="margin-top:8px"><button onclick="startCam()">📷 شروع اسکن</button><button class="g" onclick="stopCam()">⏹ توقف</button><button class="g" id="tb" onclick="torch()">💡 چراغ</button></div>
-<small id="dbg"></small><div id="res"></div></section>
+
 
 <section><div class="stats"><div>کل<b id="s1">0</b></div><div>وارد شده<b id="s2">0</b></div><div>باقی‌مانده<b id="s3">0</b></div></div>
 <input id="q" placeholder="جستجو…" oninput="render()"><div id="list"></div></section>
@@ -1308,12 +1304,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('')};
 const nz=s=>fa2en(String(s)).replace(/ي/g,'ی').replace(/ك/g,'ک').toLowerCase();
 const fa2en=s=>s.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-let db;try{db=JSON.parse(localStorage.getItem('db'))}catch(e){}
+let db;try{db=JSON.parse(localStorage.getItem('db-issuer'))}catch(e){}
 db=db||{secret:rnd(32),title:'',logo:'',tickets:[]};
 let M='i';
-function save(){try{localStorage.setItem('db',JSON.stringify(db))}catch(e){}}
-function mode(m){M=m;$('#pi').style.display=m=='i'?'':'none';$('#pc').style.display=m=='c'?'':'none';
- $('#bi').className=m=='i'?'on':'';$('#bc').className=m=='c'?'on':'';if(m=='i')stopCam();render()}
+function save(){try{localStorage.setItem('db-issuer',JSON.stringify(db))}catch(e){}}
+function mode(){render()}
 async function sig(id){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(db.secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const s=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(id));return[...new Uint8Array(s)].slice(0,6).map(b=>b.toString(16).padStart(2,'0')).join('')}
 function okNid(c){if(!/^\d{10}$/.test(c)||/^(\d)\1{9}$/.test(c))return false;let s=0;for(let i=0;i<9;i++)s+=c[i]*(10-i);const r=s%11;return r<2?+c[9]===r:+c[9]===11-r}
@@ -1328,7 +1323,7 @@ function setLogo(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im
  const k=Math.min(1,200/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);db.logo=c.toDataURL('image/png');save();alert('لوگو تنظیم شد')};im.src=r.result};r.readAsDataURL(f)}
 function render(){const q=nz($('#q').value.trim()),T=db.tickets,u=T.filter(t=>t.used).length;
- $('#title').value=db.title||'';$('#s1').textContent=T.length;$('#s2').textContent=u;$('#s3').textContent=T.length-u;
+ const ti=$('#title');if(ti)ti.value=db.title||'';$('#s1').textContent=T.length;$('#s2').textContent=u;$('#s3').textContent=T.length-u;
  $('#list').innerHTML=T.filter(t=>!q||nz(t.fn+' '+t.ln+t.nid).includes(q)).map(t=>
  `<div class="t ${t.used?'u':''}"><span>${esc(t.fn)} ${esc(t.ln)} — ${esc(t.nid)}</span>`+
  (M=='i'?`<button class="r" data-a="del" data-id="${esc(t.id)}">حذف</button>`:`<button class="g" data-a="tog" data-id="${esc(t.id)}">${t.used?'لغو ورود':'ثبت ورود'}</button>`)+`</div>`).join('')}
@@ -1344,27 +1339,7 @@ async function printAll(){if(!db.tickets.length)return alert('بلیتی وجو�
  return`<div class="tk">${db.logo?`<img class="l" src="${esc(db.logo)}">`:''}<div><b>${esc(db.title)}</b><br>${esc(t.fn)} ${esc(t.ln)}<br><small>شماره: ${esc(t.id.toUpperCase())}</small></div><img class="q" src="${q.createDataURL(5,2)}"></div>`}).join('');
  await Promise.all([...document.querySelectorAll('#sheet img')].map(i=>i.decode().catch(()=>0)));window.print()}
 window.onafterprint=()=>{$('#sheet').innerHTML=''}
-/* --- scanner --- */
-let stream,det,on=false,last='',lt=0;const v=$('#v');
-async function startCam(){try{stopCam();det=null;try{if('BarcodeDetector'in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
- if(!det&&typeof jsQR!=='function')return alert('اسکنر در این گوشی موجود نیست: فایل jsQR.js را کنار index.html بگذارید');
- stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});v.srcObject=stream;await v.play();
- try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
- on=true;$('#dbg').textContent='اسکنر داخلی: '+(det?'بله':'خیر')+' | jsQR: '+(typeof jsQR==='function'?'بله':'خیر')+' | تصویر: '+v.videoWidth+'x'+v.videoHeight;loop()}catch(e){alert('دسترسی دوربین ممکن نیست (باید از HTTPS باز شود)')}}
-let tOn=false;function stopCam(){on=false;tOn=false;const b=$('#tb');if(b)b.textContent='💡 چراغ';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
-async function torch(){try{const t=stream&&stream.getVideoTracks()[0];if(!t)return alert('اول اسکن را شروع کنید');if(!(t.getCapabilities&&t.getCapabilities().torch))return alert('این گوشی/مرورگر کنترل چراغ را پشتیبانی نمی‌کند');
- tOn=!tOn;await t.applyConstraints({advanced:[{torch:tOn}]});$('#tb').textContent=tOn?'💡 خاموش':'💡 چراغ'}catch(e){tOn=false;alert('روشن‌کردن چراغ ممکن نشد')}}
-async function loop(){if(!on)return;try{let t=null;
- if(det){try{const r=await det.detect(v);if(r[0])t=r[0].rawValue}catch(e){det=null}}
- if(!t&&typeof jsQR==='function'&&v.videoWidth){const c=$('#c'),x=c.getContext('2d',{willReadFrequently:true});const k=Math.min(1,640/v.videoWidth);c.width=v.videoWidth*k;c.height=v.videoHeight*k;x.drawImage(v,0,0,c.width,c.height);
-  const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(q)t=q.data}
- if(t){const n=Date.now();if(t===last&&n-lt<1500)lt=n;else{last=t;lt=n;await check(t)}}}catch(e){}
- requestAnimationFrame(loop)}
-function show(c,m){const r=$('#res');r.className=c;r.style.display='block';r.textContent=m;navigator.vibrate&&navigator.vibrate(c=='ok'?100:[200,100,200])}
-async function check(t){const p=String(t).trim().split('.');if(p.length!==2)return show('bad','❌ بلیت نامعتبر یا جعلی');const[id,s]=p;const k=db.tickets.find(x=>x.id===id);
- if(!k||!s||s!==k.sig||s!==await sig(id))return show('bad','❌ بلیت نامعتبر یا جعلی');
- if(k.used)return show('dup','⚠️ قبلاً وارد شده: '+k.fn+' '+k.ln+' ('+new Date(k.at).toLocaleTimeString('fa-IR')+')');
- k.used=1;k.at=Date.now();save();show('ok','✅ معتبر: '+k.fn+' '+k.ln);render()}
+
 render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
