@@ -91,7 +91,13 @@ async function startCam(){try{if(!db.tickets.length)return alert('اول «با�
  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
  on=true;$('#dbg').textContent='اسکنر داخلی: '+(det?'بله':'خیر')+' | jsQR: '+(typeof jsQR==='function'?'بله':'خیر')+' | تصویر: '+v.videoWidth+'x'+v.videoHeight;loop()}catch(e){alert('دسترسی دوربین ممکن نیست (باید از HTTPS باز شود)')}}
 let tOn=false;function stopCam(){on=false;tOn=false;const b=$('#tb');if(b)b.textContent='💡 چراغ';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
-async function torch(){try{const t=stream&&stream.getVideoTracks()[0];if(!t)return alert('اول اسکن را شروع کنید');if(!(t.getCapabilities&&t.getCapabilities().torch))return alert('این گوشی/مرورگر کنترل چراغ را پشتیبانی نمی‌کند');
+async function findTorchCam(){const open=d=>navigator.mediaDevices.getUserMedia({video:d?{deviceId:{exact:d.deviceId},width:{ideal:1280},height:{ideal:720}}:{facingMode:'environment'}});
+ const use=async s=>{stream=s;v.srcObject=s;await v.play();return s.getVideoTracks()[0]};
+ let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ for(const d of ds){try{const s=await open(d),t=s.getVideoTracks()[0];if(t.getCapabilities&&t.getCapabilities().torch)return await use(s);s.getTracks().forEach(x=>x.stop())}catch(e){}}
+ try{await use(await open())}catch(e){}return null}
+async function torch(){try{let t=stream&&stream.getVideoTracks()[0];if(!t)return alert('اول اسکن را شروع کنید');if(!(t.getCapabilities&&t.getCapabilities().torch)){t=await findTorchCam();if(!t)return alert('این گوشی/مرورگر کنترل چراغ را پشتیبانی نمی‌کند. چراغ‌قوه‌ی گوشی را از نوار بالای صفحه روشن کنید.')}
  tOn=!tOn;await t.applyConstraints({advanced:[{torch:tOn}]});$('#tb').textContent=tOn?'💡 خاموش':'💡 چراغ'}catch(e){tOn=false;alert('روشن‌کردن چراغ ممکن نشد')}}
 async function loop(){if(!on)return;try{let t=null;
  if(det){try{const r=await det.detect(v);if(r[0])t=r[0].rawValue}catch(e){det=null}}
