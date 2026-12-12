@@ -85,11 +85,17 @@ async function printAll(){if(!db.tickets.length)return alert('بلیتی وجو�
 window.onafterprint=()=>{$('#sheet').innerHTML=''}
 /* --- scanner --- */
 let stream,det,on=false,last='',lt=0;const v=$('#v');
+function camErr(e){const n=(e&&e.name)||'';
+ if(n==='NotAllowedError'||n==='PermissionDeniedError')return'اجازه‌ی دوربین داده نشده. در Chrome: منو ← Settings ← Site settings ← Camera، و در تنظیمات اندروید: Apps ← Chrome ← Permissions ← Camera را روی Allow بگذارید. ('+n+')';
+ if(n==='NotReadableError'||n==='AbortError')return'دوربین در حال استفاده‌ی برنامه یا تب دیگری است. تب‌های Chrome و برنامه‌های دوربین را ببندید و دوباره امتحان کنید. ('+n+')';
+ if(n==='NotFoundError'||n==='OverconstrainedError')return'دوربین پیدا نشد. ('+n+')';
+ if(n==='SecurityError')return'مرورگر دسترسی دوربین را در این حالت مسدود کرده است. ('+n+')';
+ return'خطای دوربین: '+n+' '+((e&&e.message)||'')}
 async function startCam(){try{if(!db.tickets.length)return alert('اول «بارگذاری دیتابیس» را بزنید و فایل دیتابیس را انتخاب کنید');stopCam();det=null;try{if('BarcodeDetector'in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
  if(!det&&typeof jsQR!=='function')return alert('اسکنر در این گوشی موجود نیست: فایل jsQR.js را کنار index.html بگذارید');
  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});v.srcObject=stream;await v.play();
  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
- on=true;$('#dbg').textContent='اسکنر داخلی: '+(det?'بله':'خیر')+' | jsQR: '+(typeof jsQR==='function'?'بله':'خیر')+' | تصویر: '+v.videoWidth+'x'+v.videoHeight;loop()}catch(e){alert('دسترسی دوربین ممکن نیست (باید از HTTPS باز شود)')}}
+ on=true;$('#dbg').textContent='اسکنر داخلی: '+(det?'بله':'خیر')+' | jsQR: '+(typeof jsQR==='function'?'بله':'خیر')+' | تصویر: '+v.videoWidth+'x'+v.videoHeight;loop()}catch(e){alert(camErr(e))}}
 let tOn=false;function stopCam(){on=false;tOn=false;const b=$('#tb');if(b)b.textContent='💡 چراغ';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
 async function findTorchCam(){const open=d=>navigator.mediaDevices.getUserMedia({video:d?{deviceId:{exact:d.deviceId},width:{ideal:1280},height:{ideal:720}}:{facingMode:'environment'}});
  const use=async s=>{stream=s;v.srcObject=s;await v.play();return s.getVideoTracks()[0]};
@@ -105,9 +111,10 @@ async function loop(){if(!on)return;try{let t=null;
   const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(q)t=q.data}
  if(t){const n=Date.now();if(t===last&&n-lt<1500)lt=n;else{last=t;lt=n;await check(t)}}}catch(e){}
  requestAnimationFrame(loop)}
-function show(c,m){const r=$('#res');r.className=c;r.style.display='block';r.textContent=m;navigator.vibrate&&navigator.vibrate(c=='ok'?100:[200,100,200])}
-async function check(t){const p=String(t).trim().split('.');if(p.length!==2)return show('bad','❌ بلیت نامعتبر یا جعلی');const[id,s]=p;const k=db.tickets.find(x=>x.id===id);
- if(!k||!s||s!==k.sig||s!==await sig(id))return show('bad','❌ بلیت نامعتبر یا جعلی');
+function beep(c){try{const a=window._a||(window._a=new AudioContext()),o=a.createOscillator();o.frequency.value=c=='ok'?880:c=='dup'?400:160;o.connect(a.destination);o.start();o.stop(a.currentTime+(c=='bad'?.6:.15))}catch(e){}}
+function show(c,m){beep(c);const r=$('#res');r.className=c;r.style.display='block';r.textContent=m;navigator.vibrate&&navigator.vibrate(c=='ok'?100:[200,100,200])}
+async function check(t){const p=String(t).trim().split('.');if(p.length!==2||!/^[a-z2-9]{10}$/.test(p[0])||!/^[0-9a-f]{12}$/.test(p[1]))return show('bad','❌ نامعتبر: این QR مربوط به بلیت این رویداد نیست');const[id,s]=p;const k=db.tickets.find(x=>x.id===id);
+ if(!k||!s||s!==k.sig||s!==await sig(id))return show('bad','❌ نامعتبر: بلیت جعلی است یا مال رویداد دیگری است');
  if(k.used)return show('dup','⚠️ قبلاً وارد شده: '+k.fn+' '+k.ln+' ('+new Date(k.at).toLocaleTimeString('fa-IR')+')');
  k.used=1;k.at=Date.now();save();show('ok','✅ معتبر: '+k.fn+' '+k.ln);render()}
 render();
